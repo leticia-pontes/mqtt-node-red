@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "mqtt": "^5.15.1",
+    "node-red-contrib-ui-led": "^0.4.11"
+  }
+}

@@ -1,0 +1,444 @@
+[
+    {
+        "id": "tab-iot",
+        "type": "tab",
+        "label": "IoT Casa",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "cfg-broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto Local",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "nodered_iot",
+        "usetls": false,
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "cfg-ui-base",
+        "type": "ui-base",
+        "name": "Casa Inteligente",
+        "path": "/ui",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false
+    },
+    {
+        "id": "cfg-ui-theme",
+        "type": "ui-theme",
+        "name": "Tema IoT",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#1D9E75",
+            "bgPage": "#f4f4f4",
+            "groupBg": "#ffffff",
+            "groupOutline": "#e0e0e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "6px"
+        }
+    },
+    {
+        "id": "cfg-ui-page",
+        "type": "ui-page",
+        "name": "Casa Inteligente",
+        "ui": "cfg-ui-base",
+        "path": "/casa",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "cfg-ui-theme",
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "cfg-grp-sensores",
+        "type": "ui-group",
+        "name": "Sensores",
+        "page": "cfg-ui-page",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "cfg-grp-controle",
+        "type": "ui-group",
+        "name": "Controle",
+        "page": "cfg-ui-page",
+        "width": 12,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "n-mqtt-in",
+        "type": "mqtt in",
+        "z": "tab-iot",
+        "name": "Recebe sensores",
+        "topic": "casa/#",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "cfg-broker",
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "n-json"
+            ]
+        ]
+    },
+    {
+        "id": "n-json",
+        "type": "json",
+        "z": "tab-iot",
+        "name": "Parse JSON",
+        "action": "obj",
+        "pretty": false,
+        "x": 300,
+        "y": 100,
+        "wires": [
+            [
+                "n-fn-processar"
+            ]
+        ]
+    },
+    {
+        "id": "n-fn-processar",
+        "type": "function",
+        "z": "tab-iot",
+        "name": "Extrai campos",
+        "func": "const dados = msg.payload;\nconst partes = msg.topic.split('/');\n\nmsg.ambiente = partes[1] || 'desconhecido';\nmsg.tipo     = partes[2] || 'desconhecido';\nmsg.payload  = dados.valor ?? dados;\n\nreturn msg;",
+        "outputs": 1,
+        "x": 480,
+        "y": 100,
+        "wires": [
+            [
+                "n-switch-tipo",
+                "n-debug"
+            ]
+        ]
+    },
+    {
+        "id": "n-debug",
+        "type": "debug",
+        "z": "tab-iot",
+        "name": "Debug",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "x": 650,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "n-switch-tipo",
+        "type": "switch",
+        "z": "tab-iot",
+        "name": "Roteia por tipo",
+        "property": "tipo",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "temperatura",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "umidade",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "movimento",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "luminosidade",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "x": 650,
+        "y": 100,
+        "wires": [
+            [
+                "n-gauge-temp",
+                "n-chart-temp"
+            ],
+            [
+                "n-gauge-umidade"
+            ],
+            [
+                "n-text-movimento"
+            ],
+            [
+                "n-gauge-luz"
+            ]
+        ]
+    },
+    {
+        "id": "n-gauge-temp",
+        "type": "ui-gauge",
+        "z": "tab-iot",
+        "group": "cfg-grp-sensores",
+        "name": "Temperatura",
+        "label": "Temperatura",
+        "order": 1,
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temperatura",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "°C",
+        "segments": [
+            {
+                "color": "#3B8BD4",
+                "from": 0
+            },
+            {
+                "color": "#1D9E75",
+                "from": 20
+            },
+            {
+                "color": "#E24B4A",
+                "from": 35
+            }
+        ],
+        "min": 0,
+        "max": 50,
+        "x": 900,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "n-chart-temp",
+        "type": "ui-chart",
+        "z": "tab-iot",
+        "group": "cfg-grp-sensores",
+        "name": "Histórico Temperatura",
+        "label": "Temperatura",
+        "order": 2,
+        "width": 9,
+        "height": 3,
+        "chartType": "line",
+        "category": "ambiente",
+        "categoryType": "msg",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "msg",
+        "xAxisType": "time",
+        "yAxisProperty": "",
+        "ymin": "",
+        "ymax": "",
+        "action": "append",
+        "pointRadius": 2,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "100",
+        "x": 900,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "n-gauge-umidade",
+        "type": "ui-gauge",
+        "z": "tab-iot",
+        "group": "cfg-grp-sensores",
+        "name": "Umidade",
+        "label": "Umidade",
+        "order": 3,
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Umidade",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "%",
+        "segments": [
+            {
+                "color": "#E24B4A",
+                "from": 0
+            },
+            {
+                "color": "#1D9E75",
+                "from": 30
+            },
+            {
+                "color": "#3B8BD4",
+                "from": 60
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "x": 900,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "n-text-movimento",
+        "type": "ui-text",
+        "z": "tab-iot",
+        "group": "cfg-grp-sensores",
+        "name": "Movimento Cozinha",
+        "label": "Movimento",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "layoutDirection": "row",
+        "className": "",
+        "x": 900,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "n-gauge-luz",
+        "type": "ui-gauge",
+        "z": "tab-iot",
+        "group": "cfg-grp-sensores",
+        "name": "Luminosidade",
+        "label": "Luminosidade",
+        "order": 5,
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Luminosidade",
+        "units": "lux",
+        "icon": "",
+        "prefix": "",
+        "suffix": " lux",
+        "segments": [
+            {
+                "color": "#444441",
+                "from": 0
+            },
+            {
+                "color": "#EF9F27",
+                "from": 200
+            },
+            {
+                "color": "#FCDE5A",
+                "from": 600
+            }
+        ],
+        "min": 0,
+        "max": 1000,
+        "x": 900,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "n-btn-ligar",
+        "type": "ui-button",
+        "z": "tab-iot",
+        "group": "cfg-grp-controle",
+        "name": "Ligar Luz",
+        "label": "Ligar Luz Sala",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#1D9E75",
+        "className": "",
+        "icon": "mdi-lightbulb-on",
+        "iconPosition": "left",
+        "payload": "{\"comando\":\"ON\",\"ambiente\":\"sala\"}",
+        "payloadType": "json",
+        "topic": "casa/sala/luz/cmd",
+        "topicType": "str",
+        "x": 120,
+        "y": 300,
+        "wires": [
+            [
+                "n-fn-cmd"
+            ]
+        ]
+    },
+    {
+        "id": "n-btn-desligar",
+        "type": "ui-button",
+        "z": "tab-iot",
+        "group": "cfg-grp-controle",
+        "name": "Desligar Luz",
+        "label": "Desligar Luz Sala",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#993C1D",
+        "className": "",
+        "icon": "mdi-lightbulb-off",
+        "iconPosition": "left",
+        "payload": "{\"comando\":\"OFF\",\"ambiente\":\"sala\"}",
+        "payloadType": "json",
+        "topic": "casa/sala/luz/cmd",
+        "topicType": "str",
+        "x": 120,
+        "y": 360,
+        "wires": [
+            [
+                "n-fn-cmd"
+            ]
+        ]
+    },
+    {
+        "id": "n-fn-cmd",
+        "type": "function",
+        "z": "tab-iot",
+        "name": "Monta comando",
+        "func": "const cmd = msg.payload;\nmsg.topic   = `casa/${cmd.ambiente}/luz/cmd`;\nmsg.payload = JSON.stringify({\n  comando:   cmd.comando,\n  timestamp: new Date().toISOString()\n});\nreturn msg;",
+        "outputs": 1,
+        "x": 340,
+        "y": 330,
+        "wires": [
+            [
+                "n-mqtt-out"
+            ]
+        ]
+    },
+    {
+        "id": "n-mqtt-out",
+        "type": "mqtt out",
+        "z": "tab-iot",
+        "name": "Publica comando",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "broker": "cfg-broker",
+        "x": 540,
+        "y": 330,
+        "wires": []
+    }
+]

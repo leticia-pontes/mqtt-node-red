@@ -1,0 +1,24 @@
+services:
+  # Broker MQTT
+  mosquitto:
+    image: eclipse-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+
+  nodered:
+    image: nodered/node-red:latest
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./data:/data
+    depends_on:
+      - mosquitto
+
+  mqtt-node-red:
+    build: .
+    depends_on:
+      - mosquitto
+      - nodered
